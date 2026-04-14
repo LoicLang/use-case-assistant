@@ -93,3 +93,24 @@ def update_backlog(session: dict, md_path: Path, quality_score: int, summary: st
         str(md_path),
     ])
     wb.save(BACKLOG_PATH)
+
+
+def generate_pdf(md_path: Path) -> Path:
+    import markdown as md_lib
+    from weasyprint import HTML
+
+    EXPORTS_DIR.mkdir(exist_ok=True)
+    pdf_path = EXPORTS_DIR / md_path.with_suffix(".pdf").name
+
+    html_body = md_lib.markdown(md_path.read_text(encoding="utf-8"))
+    html_full = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+  body {{ font-family: Arial, sans-serif; margin: 40px; line-height: 1.6; color: #333; }}
+  h1 {{ color: #2c3e50; border-bottom: 2px solid #2c3e50; padding-bottom: 8px; }}
+  h2 {{ color: #34495e; margin-top: 28px; border-left: 4px solid #3498db; padding-left: 10px; }}
+</style>
+</head><body>{html_body}</body></html>"""
+
+    HTML(string=html_full).write_pdf(pdf_path)
+    return pdf_path

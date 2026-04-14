@@ -96,3 +96,14 @@ def test_update_backlog_forced_marks_incomplete(tmp_path, monkeypatch):
     wb = openpyxl.load_workbook(tmp_path / "backlog.xlsx")
     row = list(wb.active.iter_rows(min_row=2, values_only=True))[0]
     assert row[3] == "Soumis (incomplet)"
+
+
+def test_generate_pdf_creates_file(tmp_path, monkeypatch):
+    import storage
+    monkeypatch.setattr(storage, "EXPORTS_DIR", tmp_path / "exports")
+    md_path = tmp_path / "2026-04-14_test.md"
+    md_path.write_text("# Test\n\n**Auteur :** Test\n\n## Section\nContenu.", encoding="utf-8")
+
+    pdf_path = storage.generate_pdf(md_path)
+    assert pdf_path.exists()
+    assert pdf_path.suffix == ".pdf"
