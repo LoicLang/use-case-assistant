@@ -96,7 +96,12 @@ def update_backlog(session: dict, md_path: Path, quality_score: int, summary: st
 
 
 def generate_pdf(md_path: Path) -> Path:
-    import markdown as md_lib
+    import os, sys, markdown as md_lib
+    # WeasyPrint requires GTK on Windows; inject bin dir if not already on PATH
+    if sys.platform == "win32":
+        gtk_bin = r"C:\Program Files\GTK3-Runtime Win64\bin"
+        if os.path.exists(gtk_bin) and gtk_bin not in os.environ.get("PATH", ""):
+            os.environ["PATH"] = gtk_bin + ";" + os.environ["PATH"]
     from weasyprint import HTML
 
     EXPORTS_DIR.mkdir(exist_ok=True)
