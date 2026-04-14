@@ -87,3 +87,33 @@ async def chat_endpoint(data: ChatMessage):
         "fiche_state": session["fiche_state"],
         "status": session["status"],
     }
+
+
+@app.post("/finalize")
+async def finalize(data: FinalizeRequest):
+    session = sessions.get(data.session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session introuvable")
+
+    md_path = storage.write_fiche_md(session, forced=data.forced)
+    evaluation = agent.evaluate_and_finalize(session["fiche_state"], session["demandeur"])
+    storage.update_backlog(session, md_path, evaluation["score"], evaluation["summary"], forced=data.forced)
+
+    session["md_path"] = str(md_path)
+    session["finalized"] = True
+
+    return {
+        "md_path": str(md_path),
+        "score": evaluation["score"],
+        "summary": evaluation["summary"],
+    }
+
+
+@app.get("/pdf/{session_id}")
+async def export_pdf(session_id: str):
+    session = sessions.get(session_id)
+    if not session or not session.get("md_path"):
+        raise HTTPException(status_code=404, detail="Session introuvable ou non finalisée")
+
+    pdf_path = storage.generate_pdf(Path(session["md_path"]))
+    return FileResponse(path=str(pdf_path), media_type="application/pdf", filename=pdf_path.name)

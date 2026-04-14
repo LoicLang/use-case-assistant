@@ -1,4 +1,5 @@
 import pytest
+from pathlib import Path
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 
@@ -65,4 +66,30 @@ def test_chat_unknown_session_returns_404(client):
     response = client.post("/chat", json={
         "session_id": "nonexistent-id", "message": "test"
     })
+    assert response.status_code == 404
+
+
+def test_finalize_returns_score_and_summary(tmp_path, client):
+    with patch("agent.chat", return_value=MOCK_AGENT_RESPONSE):
+        create_resp = client.post("/session", json={
+            "demandeur": "Jean Dupont", "nom_demande": "Finalisation test"
+        })
+    session_id = create_resp.json()["session_id"]
+
+    mock_md = tmp_path / "2026-04-14_finalisation-test.md"
+    mock_md.write_text("# Test", encoding="utf-8")
+
+    with patch("storage.write_fiche_md", return_value=mock_md), \
+         patch("agent.evaluate_and_finalize", return_value={"score": 4, "summary": "Résumé auto."}), \
+         patch("storage.update_backlog"):
+        response = client.post("/finalize", json={"session_id": session_id, "forced": False})
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["score"] == 4
+    assert data["summary"] == "Résumé auto."
+
+
+def test_finalize_unknown_session_returns_404(client):
+    response = client.post("/finalize", json={"session_id": "unknown", "forced": False})
     assert response.status_code == 404
