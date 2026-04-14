@@ -175,11 +175,16 @@ def chat(history: list, fiche_state: dict) -> dict:
 
 
 def evaluate_and_finalize(fiche_state: dict, demandeur: str) -> dict:
-    """Generate quality score (1-5) and 2-sentence summary for the backlog."""
+    """Generate quality score (1-5) and a use-case summary for the backlog."""
     prompt = (
-        f"Évalue la qualité de cette fiche FDCU et génère un score et un résumé.\n\n"
+        f"Tu reçois une fiche FDCU de déclaration de cas d'usage IA.\n\n"
         f"Demandeur : {demandeur}\n"
         f"Fiche :\n{json.dumps(fiche_state, ensure_ascii=False, indent=2)}\n\n"
+        "Génère deux choses :\n"
+        "1. Un score de qualité de 1 à 5 basé sur la complétude et la cohérence de la fiche (5 = excellent).\n"
+        "2. Un résumé du cas d'usage en 2 phrases maximum, rédigé comme une description métier : "
+        "quel est le problème adressé, quelle solution IA est envisagée, et quels sont les gains attendus. "
+        "Ne pas commenter la qualité de la fiche — décrire le cas d'usage lui-même.\n\n"
         'Réponds en JSON avec exactement : {"score": <1-5>, "summary": "<2 phrases max>"}'
     )
     response = client.chat.completions.create(
