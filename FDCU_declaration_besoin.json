@@ -1,0 +1,54 @@
+{
+  "declaration_du_besoin": {
+    "nom_demande": {
+      "label": "Nom de la demande de cas d'usage",
+      "description": "Saisir ici le nom de la demande de cas d'usage",
+      "valeur": ""
+    },
+    "description_besoin": {
+      "label": "Description du besoin ou de la problématique",
+      "description": "Indiquer ici quel est le besoin identifié, la problématique qui nécessite une amélioration, pourquoi pense-t-on que ce cas d'usage est pertinent et important pour le métier",
+      "valeur": ""
+    },
+    "description_process_actuel": {
+      "label": "Description du process actuel",
+      "description": "Décrire ici le contexte du process global, un pas à pas, décrire dans quel cadre s'enchaînent les actions, qui fait quoi, quand, et le temps nécessaire par étape",
+      "valeur": ""
+    },
+    "documents_entree": {
+      "label": "Les documents, fichiers, informations en entrée",
+      "description": "Décrire ici les documents utiles, la typologie de fichiers, leur taille",
+      "valeur": ""
+    },
+    "attendu_cible": {
+      "label": "Description d'un attendu cible",
+      "description": "Indiquer ici quelle est la restitution souhaitée : liste des informations et leur nature, destinataires de la restitution, format attendu (texte, tableau, calcul...)",
+      "valeur": ""
+    },
+    "volumes_perimetres_actuels": {
+      "label": "Volumes et périmètres actuels",
+      "description": "Indiquer ici la situation actuelle (volumes et périmètre) en termes d'opérations, de documents, d'utilisateurs et d'entités",
+      "valeur": ""
+    },
+    "volumes_perimetres_cibles": {
+      "label": "Volumes et périmètres cibles",
+      "description": "Indiquer ici le volume cible (volumes et périmètre) en termes d'opérations, de documents, d'utilisateurs et d'entités",
+      "valeur": ""
+    },
+    "impact": {
+      "label": "Impact",
+      "description": "La solution imaginée va-t-elle impacter un grand nombre de personnes ? Si oui, décrire les services/utilisateurs concernés et le nombre de personnes",
+      "valeur": ""
+    },
+    "gains_qualitatifs": {
+      "label": "Gains qualitatifs estimés",
+      "description": "Indiquer les gains qualitatifs estimés",
+      "valeur": ""
+    },
+    "gains_quantitatifs": {
+      "label": "Gains quantitatifs estimés",
+      "description": "Indiquer les gains quantitatifs estimés — de préférence exprimés en jours/homme ou en ETP",
+      "valeur": ""
+    }
+  }
+}
