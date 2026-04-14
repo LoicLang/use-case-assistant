@@ -67,3 +67,29 @@ def write_fiche_md(session: dict, forced: bool = False) -> Path:
 
     path.write_text("\n".join(lines), encoding="utf-8")
     return path
+
+
+def ensure_backlog():
+    if not BACKLOG_PATH.exists():
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Backlog FDCU"
+        ws.append(BACKLOG_HEADERS)
+        wb.save(BACKLOG_PATH)
+
+
+def update_backlog(session: dict, md_path: Path, quality_score: int, summary: str, forced: bool = False):
+    ensure_backlog()
+    wb = load_workbook(BACKLOG_PATH)
+    ws = wb.active
+    ws.append([
+        session["fiche_state"].get("nom_demande", {}).get("value", ""),
+        session.get("demandeur", ""),
+        date.today().isoformat(),
+        "Soumis (incomplet)" if forced else "Soumis",
+        session["fiche_state"].get("gains_quantitatifs", {}).get("value", ""),
+        quality_score,
+        summary,
+        str(md_path),
+    ])
+    wb.save(BACKLOG_PATH)

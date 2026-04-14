@@ -56,3 +56,43 @@ def test_write_fiche_md_forced_marks_incomplete(tmp_path, monkeypatch):
     monkeypatch.setattr(storage, "FICHES_DIR", tmp_path)
     path = storage.write_fiche_md(make_session(), forced=True)
     assert "Soumis (incomplet)" in path.read_text(encoding="utf-8")
+
+
+def test_ensure_backlog_creates_file_with_headers(tmp_path, monkeypatch):
+    import storage
+    monkeypatch.setattr(storage, "BACKLOG_PATH", tmp_path / "backlog.xlsx")
+    storage.ensure_backlog()
+    wb = openpyxl.load_workbook(tmp_path / "backlog.xlsx")
+    headers = [cell.value for cell in wb.active[1]]
+    assert headers == storage.BACKLOG_HEADERS
+
+
+def test_update_backlog_adds_row(tmp_path, monkeypatch):
+    import storage
+    monkeypatch.setattr(storage, "BACKLOG_PATH", tmp_path / "backlog.xlsx")
+    session = make_session(nom="Mon cas", extra_fields={
+        "gains_quantitatifs": {"value": "2 j/h", "status": "validated"}
+    })
+    md_path = tmp_path / "2026-04-14_mon-cas.md"
+    md_path.touch()
+
+    storage.update_backlog(session, md_path, quality_score=4, summary="Résumé.", forced=False)
+
+    wb = openpyxl.load_workbook(tmp_path / "backlog.xlsx")
+    row = list(wb.active.iter_rows(min_row=2, values_only=True))[0]
+    assert row[0] == "Mon cas"
+    assert row[1] == "Jean Dupont"
+    assert row[3] == "Soumis"
+    assert row[5] == 4
+    assert row[6] == "Résumé."
+
+
+def test_update_backlog_forced_marks_incomplete(tmp_path, monkeypatch):
+    import storage
+    monkeypatch.setattr(storage, "BACKLOG_PATH", tmp_path / "backlog.xlsx")
+    md_path = tmp_path / "test.md"
+    md_path.touch()
+    storage.update_backlog(make_session(), md_path, quality_score=2, summary="Incomplet.", forced=True)
+    wb = openpyxl.load_workbook(tmp_path / "backlog.xlsx")
+    row = list(wb.active.iter_rows(min_row=2, values_only=True))[0]
+    assert row[3] == "Soumis (incomplet)"
