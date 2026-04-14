@@ -1,4 +1,5 @@
 import re
+import unicodedata
 from datetime import date
 from pathlib import Path
 
@@ -30,7 +31,10 @@ BACKLOG_HEADERS = [
 
 def slugify(text: str) -> str:
     text = text.lower().strip()
-    # Replace apostrophes and similar punctuation with a space so they become separators
+    # Strip accents: é → e, ç → c, à → a, etc.
+    text = unicodedata.normalize("NFD", text)
+    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
+    # Treat apostrophes as word separators
     text = re.sub(r"[''`]", " ", text)
     text = re.sub(r"[^\w\s-]", "", text)
     text = re.sub(r"[\s_-]+", "-", text)

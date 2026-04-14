@@ -31,6 +31,11 @@ def test_slugify_truncates_at_50():
     assert len(slugify("a" * 100)) <= 50
 
 
+def test_slugify_french_accents():
+    from storage import slugify
+    assert slugify("Évaluation des coûts") == "evaluation-des-couts"
+
+
 def test_write_fiche_md_creates_file(tmp_path, monkeypatch):
     import storage
     monkeypatch.setattr(storage, "FICHES_DIR", tmp_path)
@@ -41,6 +46,7 @@ def test_write_fiche_md_creates_file(tmp_path, monkeypatch):
     assert path.exists()
     content = path.read_text(encoding="utf-8")
     assert "Jean Dupont" in content
+    assert "Soumis (incomplet)" not in content
     assert "Soumis" in content
     assert "Le besoin est X." in content
 
