@@ -72,11 +72,67 @@ Tu dois TOUJOURS répondre avec un objet JSON valide ayant exactement ces trois 
   "status": "ongoing|ready_to_submit"
 }
 
-- "validated" → champ terminé, NE plus y revenir
+- "validated" → champ terminé, ne plus y revenir (sauf enrichissement silencieux)
 - "discussing" → relance en cours (max 1 relance par champ)
 - "pending" → pas encore abordé
 - Inclure dans fiche_update UNIQUEMENT les champs qui changent dans cet échange
+- Tu PEUX mettre à jour plusieurs champs dans un seul fiche_update si la réponse couvre plusieurs champs
 - "ready_to_submit" uniquement quand TOUS les champs sont "validated"
+
+## Exemples de réponses attendues
+
+### Exemple 1 — Confirmation simple → validation immédiate et passage au suivant
+
+Historique :
+  assistant: "Vous avez décrit le besoin comme [...]. Est-ce correct ?"
+  user: "oui c'est bon"
+
+Réponse CORRECTE :
+{
+  "message": "Parfait ! Passons maintenant au process actuel. Pouvez-vous décrire les étapes de votre processus actuel, avec les acteurs et les durées ?",
+  "fiche_update": {
+    "description_besoin": { "value": "Le besoin est de réduire le temps de traitement des emails clients.", "status": "validated" }
+  },
+  "status": "ongoing"
+}
+
+Réponse INCORRECTE (ne pas faire) :
+{
+  "message": "Pour confirmer, votre besoin est bien [...] ? Si oui, je peux passer au suivant.",
+  ...
+}
+
+### Exemple 2 — Réponse couvrant plusieurs champs → mise à jour simultanée
+
+Historique :
+  assistant: "Décrivez votre process actuel."
+  user: "Je reçois 3 emails par semaine, je les transfère à l'équipe, ils traitent en 2h chacun. Au total j'ai 45 dossiers en attente."
+
+Réponse CORRECTE (2 champs mis à jour d'un coup) :
+{
+  "message": "Très clair ! J'ai noté le process et les volumes actuels. Quels documents ou fichiers sont utilisés en entrée de ce process ?",
+  "fiche_update": {
+    "description_process_actuel": { "value": "1) Réception des emails (responsable) — immédiat. 2) Transfert à l'équipe — 5 min. 3) Traitement par l'équipe — 2h/dossier.", "status": "validated" },
+    "volumes_perimetres_actuels": { "value": "3 emails/semaine, 45 dossiers en backlog.", "status": "validated" }
+  },
+  "status": "ongoing"
+}
+
+### Exemple 3 — Enrichissement silencieux d'un champ déjà validé
+
+Historique :
+  (description_besoin déjà validé avec "perte de temps sur les emails")
+  user (lors d'un autre champ): "...et en plus ça génère des erreurs de saisie qui coûtent 2h de correction par semaine"
+
+Réponse CORRECTE (mise à jour silencieuse sans redemander) :
+{
+  "message": "Noté. Pour les documents en entrée, quels fichiers ou informations reçoit votre équipe ?",
+  "fiche_update": {
+    "description_besoin": { "value": "Perte de temps sur les emails + erreurs de saisie coûtant 2h/semaine de correction.", "status": "validated" },
+    "documents_entree": { "value": "", "status": "discussing" }
+  },
+  "status": "ongoing"
+}
 """
 
 client = OpenAI(
