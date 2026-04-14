@@ -66,3 +66,24 @@ async def create_session(data: SessionCreate):
         "fiche_state": session["fiche_state"],
         "status": session["status"],
     }
+
+
+@app.post("/chat")
+async def chat_endpoint(data: ChatMessage):
+    session = sessions.get(data.session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session introuvable")
+
+    session["history"].append({"role": "user", "content": data.message})
+    result = agent.chat(session["history"], session["fiche_state"])
+    session["history"].append({"role": "assistant", "content": result["message"]})
+
+    for field, update in result.get("fiche_update", {}).items():
+        session["fiche_state"][field] = update
+    session["status"] = result.get("status", "ongoing")
+
+    return {
+        "message": result["message"],
+        "fiche_state": session["fiche_state"],
+        "status": session["status"],
+    }
