@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FDCU Agent</title>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f0f2f5; height: 100vh; display: flex; flex-direction: column; }
+
+    header { background: #2c3e50; color: white; padding: 12px 24px; display: flex; align-items: center; gap: 12px; }
+    header h1 { font-size: 1.1rem; font-weight: 600; }
+    .badge { background: #3498db; padding: 3px 10px; border-radius: 12px; font-size: 0.75rem; }
+
+    .setup { display: flex; align-items: center; justify-content: center; flex: 1; }
+    .setup-card { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.1); width: 420px; }
+    .setup-card h2 { margin-bottom: 24px; color: #2c3e50; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem; color: #555; }
+    .form-group input { width: 100%; padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 1rem; }
+    .form-group input:focus { outline: none; border-color: #3498db; box-shadow: 0 0 0 3px rgba(52,152,219,0.15); }
+
+    .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 0.9rem; font-weight: 600; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: #2c3e50; color: white; width: 100%; padding: 12px; margin-top: 8px; font-size: 1rem; }
+    .btn-primary:hover:not(:disabled) { background: #34495e; }
+    .btn-send { background: #3498db; color: white; }
+    .btn-send:hover:not(:disabled) { background: #2980b9; }
+    .btn-force { background: #e67e22; color: white; }
+    .btn-force:hover:not(:disabled) { background: #d35400; }
+    .btn-submit { background: #27ae60; color: white; }
+    .btn-submit:hover:not(:disabled) { background: #229954; }
+    .btn-pdf { background: #8e44ad; color: white; text-decoration: none; display: inline-block; }
+    .btn-pdf:hover { background: #7d3c98; }
+
+    .main { display: flex; flex: 1; overflow: hidden; }
+
+    .chat-panel { display: flex; flex-direction: column; width: 50%; border-right: 1px solid #ddd; background: white; }
+    .chat-messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+    .msg { max-width: 85%; padding: 10px 14px; border-radius: 12px; line-height: 1.5; font-size: 0.92rem; white-space: pre-wrap; }
+    .msg.agent { background: #eaf4fb; color: #2c3e50; align-self: flex-start; border-bottom-left-radius: 4px; }
+    .msg.user { background: #2c3e50; color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+    .msg.system { background: #fef9e7; color: #7d6608; align-self: center; font-size: 0.82rem; border-radius: 8px; padding: 6px 14px; max-width: 100%; text-align: center; }
+
+    .actions { padding: 10px 16px; border-top: 1px solid #eee; display: flex; gap: 8px; flex-wrap: wrap; }
+    .chat-input { padding: 16px; border-top: 1px solid #eee; display: flex; gap: 10px; }
+    .chat-input textarea { flex: 1; padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px; resize: none; font-size: 0.95rem; font-family: inherit; height: 48px; }
+    .chat-input textarea:focus { outline: none; border-color: #3498db; }
+
+    .fiche-panel { width: 50%; overflow-y: auto; padding: 20px; background: #f8f9fa; }
+    .fiche-card { background: white; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); overflow: hidden; }
+    .fiche-header { background: #2c3e50; color: white; padding: 16px 20px; }
+    .fiche-header h2 { font-size: 1rem; font-weight: 600; margin-bottom: 4px; word-break: break-word; }
+    .fiche-header .meta { font-size: 0.8rem; opacity: 0.8; }
+    .status-badge { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 12px; font-size: 0.75rem; }
+    .status-badge.ongoing { background: #3498db; }
+    .status-badge.ready { background: #27ae60; }
+    .status-badge.done { background: #8e44ad; }
+
+    .fiche-field { padding: 12px 20px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: flex-start; gap: 12px; }
+    .fiche-field:last-child { border-bottom: none; }
+    .field-icon { font-size: 1rem; flex-shrink: 0; margin-top: 3px; width: 20px; text-align: center; }
+    .field-label { font-weight: 600; font-size: 0.78rem; color: #666; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px; }
+    .field-value { font-size: 0.9rem; color: #333; line-height: 1.5; }
+    .field-value.empty { color: #bbb; font-style: italic; }
+
+    .score-box { background: white; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); padding: 20px; margin-top: 16px; }
+    .score-box h3 { font-size: 0.85rem; color: #666; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 10px; }
+    .score-stars { font-size: 1.5rem; color: #f39c12; margin-bottom: 8px; }
+    .score-summary { font-size: 0.9rem; color: #333; line-height: 1.5; }
+
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.4); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; }
+    .spinner.dark { border-color: rgba(0,0,0,0.2); border-top-color: #3498db; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body x-data="fdcuApp()">
+
+  <header>
+    <h1>FDCU Agent</h1>
+    <span class="badge" x-show="sessionId" x-text="demandeur"></span>
+  </header>
+
+  <!-- Setup screen -->
+  <div class="setup" x-show="!sessionId">
+    <div class="setup-card">
+      <h2>Nouvelle demande FDCU</h2>
+      <div class="form-group">
+        <label>Votre prénom / nom</label>
+        <input type="text" x-model="demandeur" placeholder="Ex : Jean Dupont" @keyup.enter="startSession()">
+      </div>
+      <div class="form-group">
+        <label>Nom de la demande</label>
+        <input type="text" x-model="nomDemande" placeholder="Ex : Automatisation traitement courrier" @keyup.enter="startSession()">
+      </div>
+      <button class="btn btn-primary" @click="startSession()" :disabled="loading || !demandeur.trim() || !nomDemande.trim()">
+        <span x-show="!loading">Démarrer</span>
+        <span x-show="loading"><span class="spinner"></span> Connexion...</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main interface -->
+  <div class="main" x-show="sessionId" style="display:none">
+
+    <!-- Chat panel -->
+    <div class="chat-panel">
+      <div class="chat-messages" x-ref="chatBox">
+        <template x-for="msg in messages" :key="msg.id">
+          <div :class="'msg ' + msg.role" x-text="msg.content"></div>
+        </template>
+        <div x-show="loading" class="msg agent">
+          <span class="spinner dark"></span> L'agent réfléchit...
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-force" @click="forceFinalize()" x-show="!finalized" :disabled="loading">
+          Forcer la finalisation
+        </button>
+        <button class="btn btn-submit" @click="submitFiche()" x-show="status === 'ready_to_submit' && !finalized" :disabled="loading">
+          ✓ Soumettre la fiche
+        </button>
+        <a class="btn btn-pdf" :href="'/pdf/' + sessionId" target="_blank" x-show="finalized">
+          Télécharger PDF
+        </a>
+      </div>
+
+      <div class="chat-input" x-show="!finalized">
+        <textarea
+          x-model="inputMessage"
+          placeholder="Votre réponse... (Entrée pour envoyer)"
+          @keydown.enter.prevent="sendMessage()"
+          :disabled="loading"
+          x-ref="inputBox"
+        ></textarea>
+        <button class="btn btn-send" @click="sendMessage()" :disabled="loading || !inputMessage.trim()">
+          Envoyer
+        </button>
+      </div>
+    </div>
+
+    <!-- Fiche panel -->
+    <div class="fiche-panel">
+      <div class="fiche-card">
+        <div class="fiche-header">
+          <h2 x-text="ficheState.nom_demande?.value || 'Nouvelle fiche'"></h2>
+          <div class="meta" x-text="'Demandeur : ' + demandeur"></div>
+          <span
+            :class="'status-badge ' + (finalized ? 'done' : status === 'ready_to_submit' ? 'ready' : 'ongoing')"
+            x-text="finalized ? 'Finalisé' : status === 'ready_to_submit' ? 'Prêt à soumettre' : 'En cours'"
+          ></span>
+        </div>
+        <div>
+          <template x-for="field in ficheFields" :key="field.key">
+            <div class="fiche-field" x-show="field.key !== 'nom_demande'">
+              <div class="field-icon" x-text="fieldIcon(field.key)"></div>
+              <div style="flex:1">
+                <div class="field-label" x-text="field.label"></div>
+                <div
+                  :class="ficheState[field.key]?.value ? 'field-value' : 'field-value empty'"
+                  x-text="ficheState[field.key]?.value || 'En attente...'"
+                ></div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <div class="score-box" x-show="finalized">
+        <h3>Évaluation</h3>
+        <div class="score-stars" x-text="'★'.repeat(score) + '☆'.repeat(5 - score)"></div>
+        <div class="score-summary" x-text="summary"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+function fdcuApp() {
+  return {
+    sessionId: null,
+    demandeur: '',
+    nomDemande: '',
+    messages: [],
+    inputMessage: '',
+    loading: false,
+    status: 'ongoing',
+    finalized: false,
+    score: 0,
+    summary: '',
+    ficheState: {},
+
+    ficheFields: [
+      { key: 'nom_demande',                 label: 'Nom de la demande' },
+      { key: 'description_besoin',          label: 'Besoin / Problématique' },
+      { key: 'description_process_actuel',  label: 'Process actuel' },
+      { key: 'documents_entree',            label: 'Documents en entrée' },
+      { key: 'attendu_cible',               label: 'Attendu cible' },
+      { key: 'volumes_perimetres_actuels',  label: 'Volumes actuels' },
+      { key: 'volumes_perimetres_cibles',   label: 'Volumes cibles' },
+      { key: 'impact',                      label: 'Impact' },
+      { key: 'gains_qualitatifs',           label: 'Gains qualitatifs' },
+      { key: 'gains_quantitatifs',          label: 'Gains quantitatifs' },
+    ],
+
+    fieldIcon(key) {
+      const s = this.ficheState[key]?.status;
+      if (s === 'validated') return '✓';
+      if (s === 'discussing') return '⏳';
+      return '○';
+    },
+
+    addMessage(role, content) {
+      this.messages.push({ id: Date.now() + Math.random(), role, content });
+      this.$nextTick(() => {
+        const el = this.$refs.chatBox;
+        if (el) el.scrollTop = el.scrollHeight;
+      });
+    },
+
+    async startSession() {
+      if (!this.demandeur.trim() || !this.nomDemande.trim()) return;
+      this.loading = true;
+      try {
+        const resp = await fetch('/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ demandeur: this.demandeur, nom_demande: this.nomDemande }),
+        });
+        const data = await resp.json();
+        this.sessionId = data.session_id;
+        this.ficheState = data.fiche_state;
+        this.status = data.status;
+        this.addMessage('agent', data.message);
+        this.$nextTick(() => { if (this.$refs.inputBox) this.$refs.inputBox.focus(); });
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    async sendMessage() {
+      const msg = this.inputMessage.trim();
+      if (!msg || this.loading) return;
+      this.inputMessage = '';
+      this.addMessage('user', msg);
+      this.loading = true;
+      try {
+        const resp = await fetch('/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ session_id: this.sessionId, message: msg }),
+        });
+        const data = await resp.json();
+        this.ficheState = data.fiche_state;
+        this.status = data.status;
+        this.addMessage('agent', data.message);
+      } finally {
+        this.loading = false;
+        this.$nextTick(() => { if (this.$refs.inputBox) this.$refs.inputBox.focus(); });
+      }
+    },
+
+    async submitFiche() {
+      await this._finalize(false);
+    },
+
+    async forceFinalize() {
+      if (!confirm('Forcer la finalisation ? La fiche sera marquée incomplète si des champs manquent.')) return;
+      await this._finalize(true);
+    },
+
+    async _finalize(forced) {
+      this.loading = true;
+      try {
+        const resp = await fetch('/finalize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ session_id: this.sessionId, forced }),
+        });
+        const data = await resp.json();
+        this.score = data.score;
+        this.summary = data.summary;
+        this.finalized = true;
+        const label = forced ? 'Fiche finalisée (incomplète)' : 'Fiche soumise avec succès !';
+        this.addMessage('system', `${label} Score qualité : ${data.score}/5.\n${data.summary}`);
+      } finally {
+        this.loading = false;
+      }
+    },
+  };
+}
+</script>
+</body>
+</html>
