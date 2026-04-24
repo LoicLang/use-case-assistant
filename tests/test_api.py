@@ -146,6 +146,7 @@ def test_list_sessions_returns_all(tmp_path, monkeypatch):
     assert len(data) == 2
     assert all("session_id" in s for s in data)
     assert all("nom_demande" in s for s in data)
+    assert all("history" not in s for s in data)
 
 
 def test_get_session_returns_full_state(tmp_path, monkeypatch):

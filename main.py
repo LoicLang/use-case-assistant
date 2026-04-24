@@ -134,7 +134,7 @@ async def list_sessions():
         result.append({
             "session_id": sid,
             "demandeur": s.get("demandeur", ""),
-            "nom_demande": s["fiche_state"].get("nom_demande", {}).get("value", ""),
+            "nom_demande": s.get("fiche_state", {}).get("nom_demande", {}).get("value", ""),
             "status": s.get("status", "ongoing"),
             "finalized": s.get("finalized", False),
             "forced": s.get("forced", False),
