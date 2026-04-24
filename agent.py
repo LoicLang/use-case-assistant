@@ -1,10 +1,18 @@
 import json
+import logging
 import os
+from datetime import datetime
+from pathlib import Path
 
 from dotenv import load_dotenv
 from openai import OpenAI
 
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+
 load_dotenv()
+
+DEBUG_DIR = Path("debug_llm")
+SAVE_ALL_RAW_RESPONSES = os.getenv("SAVE_DEEPSEEK_RAW", "").strip().lower() in {"1", "true", "yes", "on"}
 
 FIELDS = [
     "nom_demande",
@@ -145,13 +153,85 @@ def initial_fiche_state() -> dict:
     return {field: {"value": "", "status": "pending"} for field in FIELDS}
 
 
-def parse_agent_response(raw: str) -> dict:
-    data = json.loads(raw)
-    return {
-        "message": data["message"],
-        "fiche_update": data["fiche_update"],
-        "status": data["status"],
+def extract_message_content(response) -> str:
+    """Normalize provider message content into a plain string."""
+    content = response.choices[0].message.content
+
+    if isinstance(content, str):
+        return content
+    if content is None:
+        return ""
+    if isinstance(content, list):
+        parts = []
+        for item in content:
+            if isinstance(item, dict):
+                text = item.get("text")
+            else:
+                text = getattr(item, "text", None)
+            if text:
+                parts.append(text)
+        return "".join(parts)
+    return str(content)
+
+
+def dump_raw_response(response, label: str, raw_content: str, error: str | None = None) -> Path:
+    """Persist a raw DeepSeek response for debugging malformed outputs."""
+    DEBUG_DIR.mkdir(exist_ok=True)
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    path = DEBUG_DIR / f"{timestamp}_{label}.json"
+    payload = {
+        "captured_at": datetime.now().isoformat(timespec="seconds"),
+        "label": label,
+        "error": error,
+        "raw_content": raw_content,
+        "raw_content_repr": repr(raw_content),
+        "response": response.model_dump(mode="json") if hasattr(response, "model_dump") else str(response),
     }
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    return path
+
+
+def parse_agent_response(raw: str) -> dict:
+    try:
+        data = json.loads(raw)
+        return {
+            "message": data["message"],
+            "fiche_update": data.get("fiche_update", {}),
+            "status": data.get("status", "ongoing"),
+        }
+    except Exception as e:
+        logging.error("Échec parsing réponse LLM: %s\nRaw: %s", e, raw[:500])
+        return {
+            "message": "Désolé, une erreur technique s'est produite. Pouvez-vous répéter votre réponse ?",
+            "fiche_update": {},
+            "status": "ongoing",
+        }
+
+
+def parse_chat_response(response) -> dict:
+    raw_content = extract_message_content(response)
+    if SAVE_ALL_RAW_RESPONSES:
+        debug_path = dump_raw_response(response, "chat", raw_content)
+        logging.info("Réponse brute DeepSeek sauvegardée dans %s", debug_path)
+
+    parsed = parse_agent_response(raw_content)
+    if not raw_content.strip() or not parsed.get("message", "").strip():
+        debug_path = dump_raw_response(
+            response,
+            "chat_empty_message",
+            raw_content,
+            error="Réponse vide, blanche, ou message vide",
+        )
+        logging.error("Réponse DeepSeek vide sauvegardée dans %s", debug_path)
+    elif "erreur technique" in parsed.get("message", "").lower():
+        debug_path = dump_raw_response(
+            response,
+            "chat_parse_error",
+            raw_content,
+            error="Échec parsing JSON",
+        )
+        logging.error("Réponse DeepSeek invalide sauvegardée dans %s", debug_path)
+    return parsed
 
 
 def chat(history: list, fiche_state: dict) -> dict:
@@ -170,8 +250,9 @@ def chat(history: list, fiche_state: dict) -> dict:
         messages=messages,
         response_format={"type": "json_object"},
         temperature=0.7,
+
     )
-    return parse_agent_response(response.choices[0].message.content)
+    return parse_chat_response(response)
 
 
 def evaluate_and_finalize(fiche_state: dict, demandeur: str) -> dict:
@@ -198,6 +279,11 @@ def evaluate_and_finalize(fiche_state: dict, demandeur: str) -> dict:
         ],
         response_format={"type": "json_object"},
         temperature=0.3,
+
     )
-    data = json.loads(response.choices[0].message.content)
+    raw_content = extract_message_content(response)
+    if SAVE_ALL_RAW_RESPONSES:
+        debug_path = dump_raw_response(response, "finalize", raw_content)
+        logging.info("Réponse brute DeepSeek sauvegardée dans %s", debug_path)
+    data = json.loads(raw_content)
     return {"score": int(data["score"]), "summary": data["summary"]}
