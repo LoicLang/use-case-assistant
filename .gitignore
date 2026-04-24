@@ -3,6 +3,7 @@ fiches/
 exports/
 sessions/
 backlog.xlsx
+.kiro/
 __pycache__/
 *.pyc
 .pytest_cache/
