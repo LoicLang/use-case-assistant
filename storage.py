@@ -1,3 +1,4 @@
+import json
 import re
 import unicodedata
 from datetime import date
@@ -9,6 +10,7 @@ from openpyxl import Workbook, load_workbook
 FICHES_DIR = Path("fiches")
 EXPORTS_DIR = Path("exports")
 BACKLOG_PATH = Path("backlog.xlsx")
+SESSIONS_DIR = Path("sessions")
 
 FIELD_ORDER = [
     ("nom_demande", "Nom de la demande"),
@@ -119,3 +121,33 @@ def generate_pdf(md_path: Path) -> Path:
 
     HTML(string=html_full).write_pdf(pdf_path)
     return pdf_path
+
+
+def save_session(session_id: str, session: dict) -> None:
+    SESSIONS_DIR.mkdir(exist_ok=True)
+    path = SESSIONS_DIR / f"{session_id}.json"
+    path.write_text(json.dumps(session, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def load_all_sessions() -> dict:
+    sessions = {}
+    if not SESSIONS_DIR.exists():
+        return sessions
+    for path in SESSIONS_DIR.glob("*.json"):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            sessions[data["session_id"]] = data
+        except Exception:
+            pass
+    return sessions
+
+
+def delete_session(session_id: str, session: dict) -> None:
+    json_path = SESSIONS_DIR / f"{session_id}.json"
+    if json_path.exists():
+        json_path.unlink()
+    md_path = session.get("md_path")
+    if md_path:
+        p = Path(md_path)
+        if p.exists():
+            p.unlink()

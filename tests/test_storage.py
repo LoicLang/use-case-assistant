@@ -107,3 +107,77 @@ def test_generate_pdf_creates_file(tmp_path, monkeypatch):
     pdf_path = storage.generate_pdf(md_path)
     assert pdf_path.exists()
     assert pdf_path.suffix == ".pdf"
+
+
+import json
+
+
+def test_save_session_creates_json(tmp_path, monkeypatch):
+    import storage
+    monkeypatch.setattr(storage, "SESSIONS_DIR", tmp_path / "sessions")
+    session = {
+        "session_id": "abc-123",
+        "demandeur": "Jean Dupont",
+        "fiche_state": {},
+        "history": [],
+        "status": "ongoing",
+        "finalized": False,
+        "forced": False,
+        "created_at": "2026-04-24T10:00:00",
+        "md_path": None,
+    }
+    storage.save_session("abc-123", session)
+    path = tmp_path / "sessions" / "abc-123.json"
+    assert path.exists()
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["demandeur"] == "Jean Dupont"
+
+
+def test_load_all_sessions_returns_all(tmp_path, monkeypatch):
+    import storage
+    sessions_dir = tmp_path / "sessions"
+    sessions_dir.mkdir()
+    monkeypatch.setattr(storage, "SESSIONS_DIR", sessions_dir)
+    for sid in ["s1", "s2"]:
+        (sessions_dir / f"{sid}.json").write_text(
+            json.dumps({"session_id": sid, "demandeur": "A"}), encoding="utf-8"
+        )
+    result = storage.load_all_sessions()
+    assert set(result.keys()) == {"s1", "s2"}
+
+
+def test_load_all_sessions_ignores_corrupt(tmp_path, monkeypatch):
+    import storage
+    sessions_dir = tmp_path / "sessions"
+    sessions_dir.mkdir()
+    monkeypatch.setattr(storage, "SESSIONS_DIR", sessions_dir)
+    (sessions_dir / "bad.json").write_text("not-json", encoding="utf-8")
+    result = storage.load_all_sessions()
+    assert result == {}
+
+
+def test_delete_session_removes_json_and_md(tmp_path, monkeypatch):
+    import storage
+    sessions_dir = tmp_path / "sessions"
+    sessions_dir.mkdir()
+    monkeypatch.setattr(storage, "SESSIONS_DIR", sessions_dir)
+    json_path = sessions_dir / "abc-123.json"
+    json_path.write_text("{}", encoding="utf-8")
+    md_path = tmp_path / "fiches" / "test.md"
+    md_path.parent.mkdir()
+    md_path.write_text("# Test", encoding="utf-8")
+    session = {"md_path": str(md_path)}
+    storage.delete_session("abc-123", session)
+    assert not json_path.exists()
+    assert not md_path.exists()
+
+
+def test_delete_session_no_md_path(tmp_path, monkeypatch):
+    import storage
+    sessions_dir = tmp_path / "sessions"
+    sessions_dir.mkdir()
+    monkeypatch.setattr(storage, "SESSIONS_DIR", sessions_dir)
+    json_path = sessions_dir / "abc-123.json"
+    json_path.write_text("{}", encoding="utf-8")
+    storage.delete_session("abc-123", {"md_path": None})
+    assert not json_path.exists()
