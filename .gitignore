@@ -1,6 +1,7 @@
 .env
 fiches/
 exports/
+sessions/
 backlog.xlsx
 __pycache__/
 *.pyc

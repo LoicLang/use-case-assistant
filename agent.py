@@ -136,8 +136,8 @@ Réponse CORRECTE (mise à jour silencieuse sans redemander) :
 """
 
 client = OpenAI(
-    api_key=os.environ["MISTRAL_API_KEY"],
-    base_url="https://api.mistral.ai/v1",
+    api_key=os.environ["DEEPSEEK_API_KEY"],
+    base_url="https://api.deepseek.com",
 )
 
 
@@ -155,7 +155,7 @@ def parse_agent_response(raw: str) -> dict:
 
 
 def chat(history: list, fiche_state: dict) -> dict:
-    """Send conversation history + fiche state to Mistral and return parsed response."""
+    """Send conversation history + fiche state to DeepSeek and return parsed response."""
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
     messages.extend(history)
     messages.append(
@@ -166,10 +166,11 @@ def chat(history: list, fiche_state: dict) -> dict:
     )
 
     response = client.chat.completions.create(
-        model="mistral-small-2603",
+        model="deepseek-v4-flash",
         messages=messages,
         response_format={"type": "json_object"},
         temperature=0.7,
+        extra_body={"thinking": {"type": "disabled"}},
     )
     return parse_agent_response(response.choices[0].message.content)
 
@@ -188,7 +189,7 @@ def evaluate_and_finalize(fiche_state: dict, demandeur: str) -> dict:
         'Réponds en JSON avec exactement : {"score": <1-5>, "summary": "<2 phrases max>"}'
     )
     response = client.chat.completions.create(
-        model="mistral-small-2603",
+        model="deepseek-v4-flash",
         messages=[
             {
                 "role": "system",
@@ -198,6 +199,7 @@ def evaluate_and_finalize(fiche_state: dict, demandeur: str) -> dict:
         ],
         response_format={"type": "json_object"},
         temperature=0.3,
+        extra_body={"thinking": {"type": "disabled"}},
     )
     data = json.loads(response.choices[0].message.content)
     return {"score": int(data["score"]), "summary": data["summary"]}
