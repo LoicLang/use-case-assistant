@@ -31,6 +31,8 @@
     .btn-force:hover:not(:disabled) { background: #d35400; }
     .btn-submit { background: #27ae60; color: white; }
     .btn-submit:hover:not(:disabled) { background: #229954; }
+    .btn-quit { background: #7f8c8d; color: white; margin-left: auto; }
+    .btn-quit:hover:not(:disabled) { background: #6c7a7d; }
     .btn-pdf { background: #8e44ad; color: white; text-decoration: none; display: inline-block; }
     .btn-pdf:hover { background: #7d3c98; }
 
@@ -167,6 +169,7 @@
         <button class="btn btn-submit" @click="submitFiche()" x-show="status === 'ready_to_submit' && !finalized" :disabled="loading">
           ✓ Soumettre la fiche
         </button>
+        <button class="btn btn-quit" @click="quitSession()" :disabled="loading">← Quitter</button>
         <a class="btn btn-pdf" :href="'/pdf/' + sessionId" target="_blank" x-show="finalized">
           Télécharger PDF
         </a>
@@ -365,6 +368,20 @@ function fdcuApp() {
         this.loading = false;
         this.$nextTick(() => { if (this.$refs.inputBox) this.$refs.inputBox.focus(); });
       }
+    },
+
+    async quitSession() {
+      this.sessionId = null;
+      this.messages = [];
+      this.inputMessage = '';
+      this.status = 'ongoing';
+      this.finalized = false;
+      this.forced = false;
+      this.ficheState = {};
+      this.score = 0;
+      this.summary = '';
+      const resp = await fetch('/sessions');
+      this.sessions = await resp.json();
     },
 
     async submitFiche() {
