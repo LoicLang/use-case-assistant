@@ -1,3 +1,4 @@
+import json
 import openpyxl
 import pytest
 from pathlib import Path
@@ -107,9 +108,6 @@ def test_generate_pdf_creates_file(tmp_path, monkeypatch):
     pdf_path = storage.generate_pdf(md_path)
     assert pdf_path.exists()
     assert pdf_path.suffix == ".pdf"
-
-
-import json
 
 
 def test_save_session_creates_json(tmp_path, monkeypatch):
