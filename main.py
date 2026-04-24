@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -15,6 +16,12 @@ templates = Jinja2Templates(directory="templates")
 
 # session_id -> session dict (in-memory, cleared on server restart)
 sessions: dict[str, dict] = {}
+
+
+@app.on_event("startup")
+async def startup_event():
+    loaded = storage.load_all_sessions()
+    sessions.update(loaded)
 
 
 class SessionCreate(BaseModel):
@@ -44,11 +51,14 @@ async def create_session(data: SessionCreate):
     fiche_state["nom_demande"] = {"value": data.nom_demande, "status": "validated"}
 
     session = {
+        "session_id": session_id,
         "demandeur": data.demandeur,
+        "created_at": datetime.now().isoformat(timespec="seconds"),
         "history": [],
         "fiche_state": fiche_state,
         "status": "ongoing",
         "finalized": False,
+        "forced": False,
         "md_path": None,
     }
 
@@ -59,6 +69,7 @@ async def create_session(data: SessionCreate):
     session["status"] = result.get("status", "ongoing")
 
     sessions[session_id] = session
+    storage.save_session(session_id, session)
 
     return {
         "session_id": session_id,
@@ -82,6 +93,8 @@ async def chat_endpoint(data: ChatMessage):
         session["fiche_state"][field] = update
     session["status"] = result.get("status", "ongoing")
 
+    storage.save_session(data.session_id, session)
+
     return {
         "message": result["message"],
         "fiche_state": session["fiche_state"],
@@ -101,6 +114,8 @@ async def finalize(data: FinalizeRequest):
 
     session["md_path"] = str(md_path)
     session["finalized"] = True
+    session["forced"] = data.forced
+    storage.save_session(data.session_id, session)
 
     return {
         "md_path": str(md_path),

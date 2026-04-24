@@ -93,3 +93,39 @@ def test_finalize_returns_score_and_summary(tmp_path, client):
 def test_finalize_unknown_session_returns_404(client):
     response = client.post("/finalize", json={"session_id": "unknown", "forced": False})
     assert response.status_code == 404
+
+
+def test_create_session_saves_json(tmp_path, monkeypatch):
+    import storage
+    monkeypatch.setattr(storage, "SESSIONS_DIR", tmp_path / "sessions")
+    with patch("agent.chat", return_value=MOCK_AGENT_RESPONSE):
+        import importlib, main
+        importlib.reload(main)
+        c = TestClient(main.app)
+        resp = c.post("/session", json={"demandeur": "Alice", "nom_demande": "Test persist"})
+    assert resp.status_code == 200
+    sid = resp.json()["session_id"]
+    json_path = tmp_path / "sessions" / f"{sid}.json"
+    assert json_path.exists()
+    import json as json_lib
+    data = json_lib.loads(json_path.read_text(encoding="utf-8"))
+    assert data["demandeur"] == "Alice"
+    assert data["finalized"] is False
+    assert "created_at" in data
+
+
+def test_chat_saves_json(tmp_path, monkeypatch):
+    import storage
+    monkeypatch.setattr(storage, "SESSIONS_DIR", tmp_path / "sessions")
+    with patch("agent.chat", return_value=MOCK_AGENT_RESPONSE):
+        import importlib, main
+        importlib.reload(main)
+        c = TestClient(main.app)
+        create_resp = c.post("/session", json={"demandeur": "Alice", "nom_demande": "Test"})
+    sid = create_resp.json()["session_id"]
+    mock_chat = {"message": "Suite.", "fiche_update": {}, "status": "ongoing"}
+    with patch("agent.chat", return_value=mock_chat):
+        c.post("/chat", json={"session_id": sid, "message": "Bonjour"})
+    import json as json_lib
+    data = json_lib.loads((tmp_path / "sessions" / f"{sid}.json").read_text(encoding="utf-8"))
+    assert len(data["history"]) == 3  # assistant (session init) + user + assistant
