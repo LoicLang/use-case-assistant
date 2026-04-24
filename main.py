@@ -1,4 +1,5 @@
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -11,17 +12,19 @@ from pydantic import BaseModel
 import agent
 import storage
 
-app = FastAPI(title="FDCU Agent")
-templates = Jinja2Templates(directory="templates")
-
-# session_id -> session dict (in-memory, cleared on server restart)
+# session_id -> session dict (in-memory; persisted to sessions/<id>.json and reloaded on startup)
 sessions: dict[str, dict] = {}
 
 
-@app.on_event("startup")
-async def startup_event():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     loaded = storage.load_all_sessions()
     sessions.update(loaded)
+    yield
+
+
+app = FastAPI(title="FDCU Agent", lifespan=lifespan)
+templates = Jinja2Templates(directory="templates")
 
 
 class SessionCreate(BaseModel):
