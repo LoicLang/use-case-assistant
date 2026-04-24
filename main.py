@@ -127,6 +127,41 @@ async def finalize(data: FinalizeRequest):
     }
 
 
+@app.get("/sessions")
+async def list_sessions():
+    result = []
+    for sid, s in sessions.items():
+        result.append({
+            "session_id": sid,
+            "demandeur": s.get("demandeur", ""),
+            "nom_demande": s["fiche_state"].get("nom_demande", {}).get("value", ""),
+            "status": s.get("status", "ongoing"),
+            "finalized": s.get("finalized", False),
+            "forced": s.get("forced", False),
+            "created_at": s.get("created_at", ""),
+        })
+    result.sort(key=lambda x: x["created_at"], reverse=True)
+    return result
+
+
+@app.get("/sessions/{session_id}")
+async def get_session(session_id: str):
+    session = sessions.get(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session introuvable")
+    return session
+
+
+@app.delete("/sessions/{session_id}")
+async def delete_session_endpoint(session_id: str):
+    session = sessions.get(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session introuvable")
+    storage.delete_session(session_id, session)
+    del sessions[session_id]
+    return {"ok": True}
+
+
 @app.get("/pdf/{session_id}")
 async def export_pdf(session_id: str):
     session = sessions.get(session_id)

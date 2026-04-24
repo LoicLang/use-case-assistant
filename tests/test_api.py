@@ -129,3 +129,63 @@ def test_chat_saves_json(tmp_path, monkeypatch):
     import json as json_lib
     data = json_lib.loads((tmp_path / "sessions" / f"{sid}.json").read_text(encoding="utf-8"))
     assert len(data["history"]) == 3  # assistant (session init) + user + assistant
+
+
+def test_list_sessions_returns_all(tmp_path, monkeypatch):
+    import storage
+    monkeypatch.setattr(storage, "SESSIONS_DIR", tmp_path / "sessions")
+    with patch("agent.chat", return_value=MOCK_AGENT_RESPONSE):
+        import importlib, main
+        importlib.reload(main)
+        c = TestClient(main.app)
+        c.post("/session", json={"demandeur": "Alice", "nom_demande": "A"})
+        c.post("/session", json={"demandeur": "Bob", "nom_demande": "B"})
+    resp = c.get("/sessions")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data) == 2
+    assert all("session_id" in s for s in data)
+    assert all("nom_demande" in s for s in data)
+
+
+def test_get_session_returns_full_state(tmp_path, monkeypatch):
+    import storage
+    monkeypatch.setattr(storage, "SESSIONS_DIR", tmp_path / "sessions")
+    with patch("agent.chat", return_value=MOCK_AGENT_RESPONSE):
+        import importlib, main
+        importlib.reload(main)
+        c = TestClient(main.app)
+        create_resp = c.post("/session", json={"demandeur": "Alice", "nom_demande": "Test"})
+    sid = create_resp.json()["session_id"]
+    resp = c.get(f"/sessions/{sid}")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["demandeur"] == "Alice"
+    assert "history" in data
+    assert "fiche_state" in data
+
+
+def test_get_session_unknown_returns_404(tmp_path, monkeypatch):
+    import storage
+    monkeypatch.setattr(storage, "SESSIONS_DIR", tmp_path / "sessions")
+    with patch("agent.chat", return_value=MOCK_AGENT_RESPONSE):
+        import importlib, main
+        importlib.reload(main)
+        c = TestClient(main.app)
+    resp = c.get("/sessions/nonexistent")
+    assert resp.status_code == 404
+
+
+def test_delete_session_removes_it(tmp_path, monkeypatch):
+    import storage
+    monkeypatch.setattr(storage, "SESSIONS_DIR", tmp_path / "sessions")
+    with patch("agent.chat", return_value=MOCK_AGENT_RESPONSE):
+        import importlib, main
+        importlib.reload(main)
+        c = TestClient(main.app)
+        create_resp = c.post("/session", json={"demandeur": "Alice", "nom_demande": "Test"})
+    sid = create_resp.json()["session_id"]
+    resp = c.delete(f"/sessions/{sid}")
+    assert resp.status_code == 200
+    assert resp.json() == {"ok": True}
+    assert c.get(f"/sessions/{sid}").status_code == 404
