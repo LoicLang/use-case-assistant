@@ -143,10 +143,19 @@ Réponse CORRECTE (mise à jour silencieuse sans redemander) :
 }
 """
 
-client = OpenAI(
-    api_key=os.environ["MISTRAL_API_KEY"],
-    base_url="https://api.mistral.ai/v1",
-)
+_client: OpenAI | None = None
+
+
+def get_client() -> OpenAI:
+    """Lazily build the Mistral client so importing this module never requires
+    the API key (keeps tests importable and decouples startup from config)."""
+    global _client
+    if _client is None:
+        _client = OpenAI(
+            api_key=os.environ["MISTRAL_API_KEY"],
+            base_url="https://api.mistral.ai/v1",
+        )
+    return _client
 
 
 def initial_fiche_state() -> dict:
@@ -245,12 +254,11 @@ def chat(history: list, fiche_state: dict) -> dict:
         }
     )
 
-    response = client.chat.completions.create(
+    response = get_client().chat.completions.create(
         model="mistral-small-2603",
         messages=messages,
         response_format={"type": "json_object"},
         temperature=0.7,
-
     )
     return parse_chat_response(response)
 
@@ -268,7 +276,7 @@ def evaluate_and_finalize(fiche_state: dict, demandeur: str) -> dict:
         "Ne pas commenter la qualité de la fiche — décrire le cas d'usage lui-même.\n\n"
         'Réponds en JSON avec exactement : {"score": <1-5>, "summary": "<2 phrases max>"}'
     )
-    response = client.chat.completions.create(
+    response = get_client().chat.completions.create(
         model="mistral-small-2603",
         messages=[
             {
@@ -279,7 +287,6 @@ def evaluate_and_finalize(fiche_state: dict, demandeur: str) -> dict:
         ],
         response_format={"type": "json_object"},
         temperature=0.3,
-
     )
     raw_content = extract_message_content(response)
     if SAVE_ALL_RAW_RESPONSES:
