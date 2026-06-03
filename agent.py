@@ -12,7 +12,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 load_dotenv()
 
 DEBUG_DIR = Path("debug_llm")
-SAVE_ALL_RAW_RESPONSES = os.getenv("SAVE_DEEPSEEK_RAW", "").strip().lower() in {"1", "true", "yes", "on"}
+SAVE_ALL_RAW_RESPONSES = os.getenv("SAVE_LLM_RAW", "").strip().lower() in {"1", "true", "yes", "on"}
 
 FIELDS = [
     "nom_demande",
@@ -184,7 +184,7 @@ def extract_message_content(response) -> str:
 
 
 def dump_raw_response(response, label: str, raw_content: str, error: str | None = None) -> Path:
-    """Persist a raw DeepSeek response for debugging malformed outputs."""
+    """Persist a raw LLM response for debugging malformed outputs."""
     DEBUG_DIR.mkdir(exist_ok=True)
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     path = DEBUG_DIR / f"{timestamp}_{label}.json"
@@ -221,7 +221,7 @@ def parse_chat_response(response) -> dict:
     raw_content = extract_message_content(response)
     if SAVE_ALL_RAW_RESPONSES:
         debug_path = dump_raw_response(response, "chat", raw_content)
-        logging.info("Réponse brute DeepSeek sauvegardée dans %s", debug_path)
+        logging.info("Réponse brute LLM sauvegardée dans %s", debug_path)
 
     parsed = parse_agent_response(raw_content)
     if not raw_content.strip() or not parsed.get("message", "").strip():
@@ -231,7 +231,7 @@ def parse_chat_response(response) -> dict:
             raw_content,
             error="Réponse vide, blanche, ou message vide",
         )
-        logging.error("Réponse DeepSeek vide sauvegardée dans %s", debug_path)
+        logging.error("Réponse LLM vide sauvegardée dans %s", debug_path)
     elif "erreur technique" in parsed.get("message", "").lower():
         debug_path = dump_raw_response(
             response,
@@ -239,12 +239,12 @@ def parse_chat_response(response) -> dict:
             raw_content,
             error="Échec parsing JSON",
         )
-        logging.error("Réponse DeepSeek invalide sauvegardée dans %s", debug_path)
+        logging.error("Réponse LLM invalide sauvegardée dans %s", debug_path)
     return parsed
 
 
 def chat(history: list, fiche_state: dict) -> dict:
-    """Send conversation history + fiche state to DeepSeek and return parsed response."""
+    """Send conversation history + fiche state to Mistral and return parsed response."""
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
     messages.extend(history)
     messages.append(
@@ -291,6 +291,6 @@ def evaluate_and_finalize(fiche_state: dict, demandeur: str) -> dict:
     raw_content = extract_message_content(response)
     if SAVE_ALL_RAW_RESPONSES:
         debug_path = dump_raw_response(response, "finalize", raw_content)
-        logging.info("Réponse brute DeepSeek sauvegardée dans %s", debug_path)
+        logging.info("Réponse brute LLM sauvegardée dans %s", debug_path)
     data = json.loads(raw_content)
     return {"score": int(data["score"]), "summary": data["summary"]}
