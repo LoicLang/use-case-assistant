@@ -1,14 +1,18 @@
 # Use Case Assistant
 
-I work on AI adoption. One of the most useful questions I can ask when someone wants an AI tool is **“Could you walk me through the last time you did this by hand?”**
+**I want the person who does the work every day to have a bigger say in how AI changes it.**
 
-I built this French-language prototype to see how far a conversation could get someone towards a useful project brief. It explores a problem I encounter at work. I’m sharing it here as a personal experiment. It doesn’t represent my employer’s systems or policies.
+I work on AI adoption. One question I love asking is “Could you walk me through the last time you did this by hand?” That’s usually when the interesting details come out.
 
-## The problem
+Imagine someone asks for AI to summarise documents. Talk through the last one they opened and you might discover they spent an hour comparing two versions to find the one clause that changed. Now there’s a much more useful idea to test.
 
-Take a fictional request like “We need AI to summarise documents.” I’d want to know who reads them, what decision follows, how often it happens and what a missed detail would cost. Sometimes those answers change the problem you thought you were solving.
+## Can AI help people discover where to use AI?
 
-The assistant asks one question at a time and fills in a form as the conversation progresses. The person making the request can see the draft take shape. In the interface, **FDCU** stands for *Fiche de déclaration de cas d’usage*, the use case form.
+I built this French-language prototype to see how much of that conversation could happen while the problem is still fresh in someone’s mind. It asks one question at a time. The author sees their project brief taking shape and can challenge the wording as they go. In the interface, **FDCU** stands for *Fiche de déclaration de cas d’usage*, the use case form.
+
+The next question is what the organisation already knows that the author doesn’t. That’s what I’m exploring in [Scopegraph](https://github.com/LoicLang/scopegraph).
+
+This is a personal experiment. It doesn’t represent my employer’s systems or policies.
 
 ## What the prototype produces
 
